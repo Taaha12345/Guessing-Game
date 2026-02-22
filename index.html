@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Number Guessing Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 1rem;
+            font-size: 2.5rem;
+        }
+
+        .game-info {
+            background: #f0f0f0;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+        }
+
+        .game-info p {
+            margin: 0.5rem 0;
+            color: #555;
+        }
+
+        .input-group {
+            margin: 1.5rem 0;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        input {
+            padding: 0.8rem;
+            font-size: 1.2rem;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            width: 120px;
+            text-align: center;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 0.8rem 1.5rem;
+            font-size: 1.1rem;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #764ba2;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .message {
+            margin: 1rem 0;
+            padding: 1rem;
+            border-radius: 8px;
+            font-weight: bold;
+            min-height: 60px;
+        }
+
+        .attempts {
+            font-size: 1.2rem;
+            color: #333;
+            margin: 1rem 0;
+        }
+
+        .attempts span {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .new-game-btn {
+            background: #48bb78;
+            margin-top: 1rem;
+        }
+
+        .new-game-btn:hover {
+            background: #38a169;
+        }
+
+        .history {
+            margin-top: 1.5rem;
+            text-align: left;
+        }
+
+        .history h3 {
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+
+        .history-list {
+            list-style: none;
+            padding: 0;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .history-list li {
+            padding: 0.3rem 0;
+            border-bottom: 1px solid #eee;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🔢 Number Guessing Game</h1>
+        
+        <div class="game-info">
+            <p>I'm thinking of a number between <strong>1 and 100</strong></p>
+            <p>You have <strong>10 attempts</strong> to guess it!</p>
+        </div>
+
+        <div class="input-group">
+            <input type="number" id="guessInput" placeholder="Enter guess" min="1" max="100">
+            <button id="guessBtn">Guess</button>
+        </div>
+
+        <div class="message" id="message"></div>
+        
+        <div class="attempts">
+            Attempts left: <span id="attemptsLeft">10</span>
+        </div>
+
+        <div class="history">
+            <h3>📝 Guess History</h3>
+            <ul class="history-list" id="historyList"></ul>
+        </div>
+
+        <button class="new-game-btn" id="newGameBtn">New Game</button>
+    </div>
+
+    <script>
+        class NumberGuessingGame {
+            constructor() {
+                this.secretNumber = null;
+                this.attempts = 10;
+                this.maxAttempts = 10;
+                this.guessHistory = [];
+                this.gameOver = false;
+                
+                // Get DOM elements
+                this.guessInput = document.getElementById('guessInput');
+                this.guessBtn = document.getElementById('guessBtn');
+                this.messageEl = document.getElementById('message');
+                this.attemptsLeftEl = document.getElementById('attemptsLeft');
+                this.historyList = document.getElementById('historyList');
+                this.newGameBtn = document.getElementById('newGameBtn');
+                
+                // Bind event listeners
+                this.guessBtn.addEventListener('click', () => this.makeGuess());
+                this.newGameBtn.addEventListener('click', () => this.newGame());
+                this.guessInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.makeGuess();
+                });
+                
+                // Start first game
+                this.newGame();
+            }
+            
+            newGame() {
+                // Generate random number between 1 and 100
+                this.secretNumber = Math.floor(Math.random() * 100) + 1;
+                this.attempts = this.maxAttempts;
+                this.guessHistory = [];
+                this.gameOver = false;
+                
+                // Update UI
+                this.updateAttemptsDisplay();
+                this.messageEl.textContent = '🎯 Start guessing!';
+                this.messageEl.style.background = '#f0f0f0';
+                this.guessInput.value = '';
+                this.guessInput.disabled = false;
+                this.guessBtn.disabled = false;
+                this.updateHistoryDisplay();
+                
+                console.log('Secret number (for testing):', this.secretNumber); // Remove in production
+            }
+            
+            makeGuess() {
+                if (this.gameOver) return;
+                
+                const guess = parseInt(this.guessInput.value);
+                
+                // Validate input
+                if (isNaN(guess) || guess < 1 || guess > 100) {
+                    this.showMessage('❌ Please enter a valid number between 1 and 100!', '#fed7d7');
+                    this.guessInput.value = '';
+                    return;
+                }
+                
+                // Check if guess was already made
+                if (this.guessHistory.includes(guess)) {
+                    this.showMessage('⚠️ You already guessed that number!', '#feebc8');
+                    this.guessInput.value = '';
+                    return;
+                }
+                
+                // Decrease attempts
+                this.attempts--;
+                this.updateAttemptsDisplay();
+                
+                // Add to history
+                this.guessHistory.push(guess);
+                this.updateHistoryDisplay();
+                
+                // Check guess
+                if (guess === this.secretNumber) {
+                    this.gameOver = true;
+                    this.showMessage(`🎉 Congratulations! You guessed it! The number was ${this.secretNumber}!`, '#c6f6d5');
+                    this.guessInput.disabled = true;
+                    this.guessBtn.disabled = true;
+                } else if (this.attempts === 0) {
+                    this.gameOver = true;
+                    this.showMessage(`😢 Game Over! The number was ${this.secretNumber}.`, '#fed7d7');
+                    this.guessInput.disabled = true;
+                    this.guessBtn.disabled = true;
+                } else {
+                    const hint = guess < this.secretNumber ? '📈 Too low!' : '📉 Too high!';
+                    this.showMessage(`${hint} Try again!`, '#e9f0ff');
+                }
+                
+                // Clear input
+                this.guessInput.value = '';
+            }
+            
+            showMessage(text, bgColor) {
+                this.messageEl.textContent = text;
+                this.messageEl.style.background = bgColor;
+            }
+            
+            updateAttemptsDisplay() {
+                this.attemptsLeftEl.textContent = this.attempts;
+            }
+            
+            updateHistoryDisplay() {
+                this.historyList.innerHTML = '';
+                this.guessHistory.forEach((guess, index) => {
+                    const li = document.createElement('li');
+                    li.textContent = `Guess ${index + 1}: ${guess}`;
+                    this.historyList.appendChild(li);
+                });
+            }
+        }
+        
+        // Initialize the game when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new NumberGuessingGame();
+        });
+    </script>
+</body>
+</html>
